@@ -138,7 +138,7 @@ function renderHeader() {
   if (search) {
     search.addEventListener("input", () => {
       state.search = search.value;
-      void renderContent().catch(showMaintenance);
+      void renderContent().catch(handleLoadError);
     });
   }
 }
@@ -280,7 +280,7 @@ function render() {
   renderHeader();
   renderTabs();
   setBackButton(["task-detail", "developer-detail"].includes(state.screen), goBack);
-  return renderContent().catch(showMaintenance);
+  return renderContent().catch(handleLoadError);
 }
 
 function showMaintenance() {
@@ -289,6 +289,14 @@ function showMaintenance() {
   tabBar.hidden = true;
   setBackButton(false);
   view.innerHTML = `<section class="maintenance-screen" role="alert"><span class="eyebrow">DevLink</span><h1>Технические работы</h1><p>Сервис временно недоступен. Мы уже разбираемся с проблемой — попробуйте обновить страницу чуть позже.</p><button class="primary-button" type="button" data-action="retry">Повторить</button></section>`;
+}
+
+function handleLoadError(error) {
+  if (error instanceof api.ApiError && error.status > 0 && error.status < 500) {
+    showToast(error.message);
+    return;
+  }
+  showMaintenance();
 }
 
 async function loadCurrentUser() {
@@ -310,8 +318,8 @@ async function retryApp() {
     await loadCurrentUser();
     header.hidden = false;
     render();
-  } catch {
-    showMaintenance();
+  } catch (error) {
+    handleLoadError(error);
   }
 }
 
@@ -571,4 +579,4 @@ document.addEventListener("submit", async (event) => {
 });
 
 initTelegram();
-void loadCurrentUser().then(() => render()).catch(showMaintenance);
+void loadCurrentUser().then(() => render()).catch(handleLoadError);

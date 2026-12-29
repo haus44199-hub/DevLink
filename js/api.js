@@ -1,6 +1,16 @@
 import { getInitData, getUser } from "./tg.js";
 
-const developmentHost = ["localhost", "127.0.0.1", "::1"].includes(location.hostname);
+const hostname = location.hostname.replace(/^\[|\]$/g, "");
+const developmentHost = ["localhost", "127.0.0.1", "::1"].includes(hostname);
+const configuredApiBase = typeof window.DEVLINK_API_BASE === "string"
+  ? window.DEVLINK_API_BASE.trim()
+  : "";
+export const API_BASE_URL = (configuredApiBase || (
+  developmentHost
+    ? "http://localhost:3000"
+    : "https://devlink-ksp0.onrender.com"
+)).replace(/\/+$/, "");
+const requestTimeout = 90_000;
 const demoMode = developmentHost && new URLSearchParams(location.search).get("demo") === "1";
 let localData;
 
@@ -28,9 +38,10 @@ export class ApiError extends Error {
 
 export async function apiRequest(path, options = {}) {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), options.timeout ?? 12_000);
+  const timeout = window.setTimeout(() => controller.abort(), options.timeout ?? requestTimeout);
   try {
-    const response = await fetch(new URL(path, window.DEVLINK_API_URL || location.origin), {
+    const normalizedPath = path.replace(/^\/+|\/+$/g, "");
+    const response = await fetch(new URL(normalizedPath, `${API_BASE_URL}/`), {
       method: options.method ?? "GET",
       headers: {
         "content-type": "application/json",
@@ -43,7 +54,14 @@ export async function apiRequest(path, options = {}) {
     const contentType = response.headers.get("content-type") ?? "";
     let payload;
     if (contentType.includes("application/json")) {
-      payload = await response.json();
+      try {
+        payload = await response.json();
+      } catch (error) {
+        if (error instanceof SyntaxError) {
+          throw new ApiError("Сервер вернул некорректный ответ.", response.status);
+        }
+        throw error;
+      }
     } else {
       throw new ApiError("Сервер временно недоступен. Попробуйте ещё раз.", response.status);
     }
@@ -54,7 +72,10 @@ export async function apiRequest(path, options = {}) {
   } catch (error) {
     if (error instanceof ApiError) throw error;
     if (error?.name === "AbortError") throw new ApiError("Превышено время ожидания ответа сервера.");
-    throw new ApiError("Нет соединения с сервером. Проверьте интернет и попробуйте ещё раз.");
+    if (error instanceof TypeError) {
+      throw new ApiError("Нет соединения с сервером. Проверьте интернет и попробуйте ещё раз.");
+    }
+    throw error;
   } finally {
     window.clearTimeout(timeout);
   }

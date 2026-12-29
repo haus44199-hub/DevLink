@@ -24,4 +24,4 @@ Telegram Mini App и минимальный TypeScript/PostgreSQL API. Закл�
 - `GET /api/developers`; `GET /api/developers/:id`
 - `POST /api/tasks/:id/responses`; `GET /api/me/activity`
 
-Веб-приложение и API обслуживаются с одного origin. `npm run build` компилирует TypeScript-сервер; собранный сервер запускается командой `npm start`.
+На GitHub Pages фронтенд отправляет API-запросы на `https://devlink-ksp0.onrender.com`; локально для `localhost`, `127.0.0.1` и `::1` используется `http://localhost:3000`. При необходимости базовый адрес можно переопределить через `window.DEVLINK_API_BASE`, заданный до загрузки клиентского модуля. В Render добавьте origin GitHub Pages (`https://haus44199-hub.github.io`) в `CORS_ORIGIN`. `npm run build` компилирует TypeScript-сервер; собранный сервер запускается командой `npm start`.
