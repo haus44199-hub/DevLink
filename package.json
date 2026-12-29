@@ -1,0 +1,25 @@
+{
+  "name": "devlink",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx backend/src/server.ts",
+    "clean": "node backend/clean.mjs",
+    "build": "npm run clean && tsc -p backend/tsconfig.json",
+    "start": "node backend/dist/server.js",
+    "db:migrate": "tsx backend/src/migrate.ts"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.11.10",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
